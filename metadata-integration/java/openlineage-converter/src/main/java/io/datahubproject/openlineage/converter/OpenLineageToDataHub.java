@@ -928,6 +928,8 @@ public class OpenLineageToDataHub {
         orchestrator = matcher.group(1);
       } else if (producer.startsWith("https://github.com/apache/airflow/")) {
         orchestrator = "airflow";
+      } else if (producer.startsWith("https://github.com/trinodb/trino")) {
+        orchestrator = "trino";
       }
     }
     if (orchestrator == null) {
@@ -967,7 +969,7 @@ public class OpenLineageToDataHub {
             field -> {
               SchemaField schemaField = new SchemaField();
               schemaField.setFieldPath(field.getName());
-              schemaField.setNativeDataType(field.getType());
+              schemaField.setNativeDataType(field.getType() !=  null? field.getType() : "string" );
               schemaField.setType(
                   new SchemaFieldDataType()
                       .setType(convertOlFieldTypeToDHFieldType(field.getType())));
