@@ -21,6 +21,7 @@ import org.apache.iceberg.exceptions.ForbiddenException;
 import org.apache.iceberg.exceptions.NoSuchNamespaceException;
 import org.apache.iceberg.exceptions.NoSuchTableException;
 import org.apache.iceberg.rest.CatalogHandlers;
+import org.apache.iceberg.rest.RESTCatalogProperties.SnapshotMode;
 import org.apache.iceberg.rest.requests.CreateTableRequest;
 import org.apache.iceberg.rest.requests.RegisterTableRequest;
 import org.apache.iceberg.rest.requests.RenameTableRequest;
@@ -179,7 +180,7 @@ public class IcebergTableApiControllerTest
     try (MockedStatic<CatalogHandlers> catalogHandlersMock =
         Mockito.mockStatic(CatalogHandlers.class)) {
       catalogHandlersMock
-          .when(() -> CatalogHandlers.loadTable(same(catalog), eq(tableId)))
+          .when(() -> CatalogHandlers.loadTable(same(catalog), eq(tableId), eq(SnapshotMode.ALL)))
           .thenReturn(expectedResponse);
       LoadTableResponse actualResponse =
           controller.loadTable(request, TEST_PLATFORM, nsName, tableName, null, null);
@@ -207,7 +208,7 @@ public class IcebergTableApiControllerTest
         MockedStatic<LoadTableResponse> responseStaticMock =
             Mockito.mockStatic(LoadTableResponse.class)) {
       catalogHandlersMock
-          .when(() -> CatalogHandlers.loadTable(same(catalog), eq(tableId)))
+          .when(() -> CatalogHandlers.loadTable(same(catalog), eq(tableId), eq(SnapshotMode.ALL)))
           .thenReturn(mockLoadResponse);
       LoadTableResponse.Builder builder = mock(LoadTableResponse.Builder.class);
       responseStaticMock.when(LoadTableResponse::builder).thenReturn(builder);

@@ -104,10 +104,13 @@ buildscript {
   ext.confluentSerdeVersion = '8.1.0'
   // at.yawk.lz4 fork (CVE-2025-12183, CVE-2026-59949, CVE-2026-106451); single version for externalDependency.lz4Java + resolutionStrategy
   ext.lz4JavaVersion = '1.11.4'
-  // Hazelcast shades Jackson 2.x/3.x inside hazelcast-*.jar (v5.7.0: jackson-databind 2.21.2, 3.1.2).
-  // CVE-2026-54512/54513 require jackson-databind 2.21.4+ / 3.1.4+; ext.jacksonVersion does not replace
-  // shaded copies — bump when Hazelcast publishes a fix (https://github.com/hazelcast/hazelcast/issues/26597).
-  ext.hazelcastVersion = '5.7.0'
+  // Hazelcast shades Jackson 2.x/3.x and org.json inside hazelcast-*.jar (v5.7.0: jackson-databind 2.21.2,
+  // 3.1.2, org.json 20250107); ext.jacksonVersion does not replace shaded copies, and fixes past 5.4 are
+  // Enterprise-only (https://github.com/hazelcast/hazelcast/issues/26597).
+  // NX1: 5.7.0-nx1-N is Hazelcast v5.7.0 rebuilt from source with jackson 2.21.9 / 3.1.9 and org.json
+  // 20260814 (nexuscognitive/nx1-datahub hazelcast/), published to that repo's GitHub Packages Maven
+  // registry (see settings.gradle). Pinned for every module below, since Gradle ranks 5.7.0 above 5.7.0-nx1-1.
+  ext.hazelcastVersion = '5.7.0-nx1-1'
   ext.bucket4jVersion = '8.14.0'
   // 16.1.0 upgraded the enhancer's shaded ASM to 9.8 (Java 25 / class-file major 69). Earlier
   // versions cap at V24 and fail entity enhancement on Java 25 bytecode with BeanNotEnhancedException.
@@ -799,6 +802,10 @@ configure(subprojects.findAll {! it.name.startsWith('spark-lineage')}) {
     resolutionStrategy.force 'org.apache.thrift:libthrift:0.24.0' // CVE-2026-48586 (TZlibTransport zip-bomb DoS); transitive via jena-arq
     // eachDependency: upgrade vulnerable versions only (do not downgrade newer safe versions)
     resolutionStrategy.eachDependency { details ->
+      if (details.requested.group == 'com.hazelcast' && details.requested.name in ['hazelcast', 'hazelcast-spring']) {
+        details.useVersion(rootProject.ext.hazelcastVersion)
+        details.because("NX1 Hazelcast source rebuild ${rootProject.ext.hazelcastVersion} (patched shaded jackson/org.json)")
+      }
       if (details.requested.group == 'org.apache.kerby') {
         details.useVersion(rootProject.ext.kerbyVersion)
         details.because("CVE-2026-57914 (kerby-asn1); keep all kerby/kerb-* modules on ${rootProject.ext.kerbyVersion}")

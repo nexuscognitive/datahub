@@ -84,6 +84,25 @@ gradle.ext['resolveUvProfileFile'] = { String profile, boolean allowCustom = fal
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
+        // NX1: the Hazelcast source rebuild (com.hazelcast:*:*-nx1-*) comes only from nexuscognitive/nx1-datahub's
+        // GitHub Packages Maven registry, which needs a token with read:packages even to read.
+        // CI passes GITHUB_ACTOR/GITHUB_TOKEN; locally set NX1_MAVEN_USER/NX1_MAVEN_TOKEN (or gpr.user/gpr.key).
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'nx1GithubPackages'
+                    url = providers.gradleProperty('nx1.maven.url')
+                            .orElse('https://maven.pkg.github.com/nexuscognitive/nx1-datahub').get()
+                    credentials {
+                        username = System.getenv('NX1_MAVEN_USER') ?: System.getenv('GITHUB_ACTOR') ?: providers.gradleProperty('gpr.user').getOrNull()
+                        password = System.getenv('NX1_MAVEN_TOKEN') ?: System.getenv('GITHUB_TOKEN') ?: providers.gradleProperty('gpr.key').getOrNull()
+                    }
+                }
+            }
+            filter {
+                includeVersionByRegex('com\\.hazelcast', '.*', '.*-nx1-\\d+')
+            }
+        }
         gradlePluginPortal()
         mavenLocal()
         maven { url mavenCentralUrl }
