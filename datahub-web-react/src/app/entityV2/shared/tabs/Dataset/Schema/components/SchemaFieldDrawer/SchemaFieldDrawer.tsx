@@ -39,12 +39,17 @@ const SchemaFieldQueriesSidebarTab = lazyProfileComponent(
 const DEFAULT_SELECTED_TAB_KEY = 'About';
 
 const StyledDrawer = styled(Drawer)`
+    &&& .ant-drawer-content {
+        background: ${(props) => props.theme.colors.bg};
+    }
+
     &&& .ant-drawer-body {
         padding: 0;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         height: 100%;
+        background: ${(props) => props.theme.colors.bg};
     }
 
     &&& .ant-drawer-content-wrapper {

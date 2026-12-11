@@ -48,6 +48,8 @@
     "navLinks.account.resources": "Resources",
     "navLinks.account.settings": "Settings",
     "navLinks.account.signOut": "Sign out",
+    "navLinks.account.theme": "Theme",
+    "navLinks.account.themeSelected": "Selected",
     "navLinks.account.title": "Account",
     "navLinks.admin.analytics": "Analytics",
     "navLinks.admin.dataSources": "Data Sources",

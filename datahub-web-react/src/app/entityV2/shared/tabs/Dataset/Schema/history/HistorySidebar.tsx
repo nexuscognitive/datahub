@@ -69,6 +69,10 @@ function extractVersionEntry(
 const MAX_CHANGE_TRANSACTIONS = 100;
 
 const StyledDrawer = styled(Drawer)`
+    &&& .ant-drawer-content {
+        background: ${(props) => props.theme.colors.bg};
+    }
+
     &&& .ant-drawer-body {
         padding: 0;
         display: flex;
@@ -76,6 +80,7 @@ const StyledDrawer = styled(Drawer)`
         justify-content: space-between;
         height: 100%;
         overflow-x: hidden;
+        background: ${(props) => props.theme.colors.bg};
     }
 
     &&& .ant-drawer-content-wrapper {
