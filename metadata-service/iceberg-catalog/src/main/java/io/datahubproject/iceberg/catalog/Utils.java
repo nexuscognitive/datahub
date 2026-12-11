@@ -22,10 +22,6 @@ import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.rest.RESTUtil;
 
 public class Utils {
-  // Iceberg REST namespace level separator (0x1F, URL-encoded): the separator RESTUtil.decodeNamespace(String)
-  // used before Iceberg 1.12 made it a parameter (RESTUtil.NAMESPACE_SEPARATOR_URLENCODED_UTF_8 is package-private).
-  static final String NAMESPACE_SEPARATOR_URLENCODED = "%1F";
-
   public static final String PLATFORM_NAME = "iceberg";
 
   private static final String NAMESPACE_CONTAINER_PREFIX = "urn:li:container:iceberg__";
@@ -71,8 +67,7 @@ public class Utils {
   }
 
   public static Namespace namespaceFromString(String namespace) {
-    return RESTUtil.decodeNamespace(
-        URLEncoder.encode(namespace, Charset.defaultCharset()), NAMESPACE_SEPARATOR_URLENCODED);
+    return RESTUtil.decodeNamespace(URLEncoder.encode(namespace, Charset.defaultCharset()));
   }
 
   public static TableIdentifier tableIdFromString(String namespace, String table) {

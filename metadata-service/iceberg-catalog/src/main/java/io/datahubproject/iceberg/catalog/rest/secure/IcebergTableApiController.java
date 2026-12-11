@@ -16,7 +16,6 @@ import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.exceptions.ForbiddenException;
 import org.apache.iceberg.exceptions.NoSuchTableException;
 import org.apache.iceberg.rest.CatalogHandlers;
-import org.apache.iceberg.rest.RESTCatalogProperties.SnapshotMode;
 import org.apache.iceberg.rest.requests.CreateTableRequest;
 import org.apache.iceberg.rest.requests.RegisterTableRequest;
 import org.apache.iceberg.rest.requests.RenameTableRequest;
@@ -139,9 +138,7 @@ public class IcebergTableApiController extends AbstractIcebergController {
         catalogOperation(
             warehouse,
             operationContext,
-            catalog ->
-                CatalogHandlers.loadTable(
-                    catalog, tableIdFromString(namespace, table), SnapshotMode.ALL));
+            catalog -> CatalogHandlers.loadTable(catalog, tableIdFromString(namespace, table)));
     log.info("GET TABLE RESPONSE, excluding creds, {}", getTableResponse);
 
     if (privilege == PoliciesConfig.DATA_MANAGE_TABLES_PRIVILEGE) {

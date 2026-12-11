@@ -17,7 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.iceberg.exceptions.NoSuchTableException;
 import org.apache.iceberg.exceptions.NotFoundException;
 import org.apache.iceberg.rest.CatalogHandlers;
-import org.apache.iceberg.rest.RESTCatalogProperties.SnapshotMode;
 import org.apache.iceberg.rest.responses.ConfigResponse;
 import org.apache.iceberg.rest.responses.LoadTableResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -82,8 +81,7 @@ public class PublicIcebergApiController extends AbstractIcebergController {
                     warehouse,
                     opContext,
                     catalog ->
-                        CatalogHandlers.loadTable(
-                            catalog, tableIdFromString(namespace, table), SnapshotMode.ALL));
+                        CatalogHandlers.loadTable(catalog, tableIdFromString(namespace, table)));
 
             log.info("GET TABLE RESPONSE {}", getTableResponse);
             return getTableResponse;
