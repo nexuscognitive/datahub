@@ -1,5 +1,6 @@
 import { Avatar } from '@components';
-import { Skeleton } from 'antd';
+import { Palette } from '@phosphor-icons/react/dist/csr/Palette';
+import { Dropdown, Skeleton } from 'antd';
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { AvatarType } from '@components/components/AvatarStack/types';
 
 import { useUserContext } from '@app/context/useUserContext';
 import { NavLinks } from '@app/homeV2/layout/NavLinks';
+import { useThemeToggle } from '@app/homeV2/layout/navBarRedesign/useThemeToggle';
 import OnboardingContext from '@app/onboarding/OnboardingContext';
 import { useAppConfig } from '@app/useAppConfig';
 import { useEntityRegistry } from '@app/useEntityRegistry';
@@ -85,6 +87,68 @@ const SkeletonButton = styled(Skeleton.Button)`
     }
 `;
 
+const ThemeButton = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 38px;
+    cursor: pointer;
+    color: ${(props) => props.theme.colors.textBrand};
+    margin-bottom: 8px;
+
+    &:hover {
+        background: ${(props) => props.theme.colors.bgSurfaceBrandHover};
+    }
+`;
+
+const ThemeMenuWrapper = styled.div`
+    padding: 8px;
+    border-radius: 12px;
+    background: ${(props) => props.theme.colors.bg};
+    box-shadow: ${(props) => props.theme.colors.shadowMd};
+`;
+
+const ThemeMenuItem = styled.div<{ $active?: boolean }>`
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: ${(props) => (props.$active ? props.theme.colors.textTertiary : props.theme.colors.text)};
+
+    &:hover {
+        background: ${(props) => props.theme.colors.bgHover};
+    }
+`;
+
+const ThemeSwitcher = () => {
+    const { t } = useTranslation('home.v2');
+    const { currentThemeId, setTheme, options } = useThemeToggle();
+
+    const menu = (
+        <ThemeMenuWrapper>
+            {options.map((option) => (
+                <ThemeMenuItem
+                    key={option.id}
+                    $active={currentThemeId === option.id}
+                    role="menuitem"
+                    onClick={() => setTheme(option.id)}
+                >
+                    {option.label}
+                </ThemeMenuItem>
+            ))}
+        </ThemeMenuWrapper>
+    );
+
+    return (
+        <Dropdown trigger={['click']} dropdownRender={() => menu} placement="topRight">
+            <ThemeButton role="button" aria-label={t('navLinks.account.theme')} data-testid="nav-theme-switcher">
+                <Palette size={22} />
+            </ThemeButton>
+        </Dropdown>
+    );
+};
+
 const DEFAULT_LOGO = 'assets/logos/acryl-dark-mark.svg';
 
 const NavSkeleton = () => {
@@ -125,6 +189,7 @@ export const NavSidebar = () => {
                         </Link>
                         <NavLinks />
                         <Spacer />
+                        <ThemeSwitcher />
                         <UserIcon>
                             <Link to={`/${entityRegistry.getPathName(EntityType.CorpUser)}/${urn}`}>
                                 <Avatar

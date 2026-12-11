@@ -7,13 +7,10 @@ import com.linkedin.gms.GMSApplication;
 import com.linkedin.gms.factory.telemetry.DailyReport;
 import com.linkedin.gms.servlet.AuthServletConfig;
 import com.linkedin.gms.servlet.GraphQLServletConfig;
-import com.linkedin.gms.servlet.IcebergCatalogServletConfig;
 import com.linkedin.gms.servlet.OpenAPIServletConfig;
 import com.linkedin.gms.servlet.RestliServletConfig;
 import com.linkedin.metadata.entity.EntityServiceImpl;
 import com.linkedin.metadata.search.SearchService;
-import io.datahubproject.iceberg.catalog.rest.open.PublicIcebergApiController;
-import io.datahubproject.iceberg.catalog.rest.secure.IcebergApiController;
 import io.datahubproject.openapi.operations.elastic.ElasticsearchController;
 import io.datahubproject.test.boot.AspectMigrationMutators;
 import io.datahubproject.test.boot.BootContract;
@@ -80,8 +77,7 @@ public class GmsBootTest {
                 GraphQLServletConfig.class,
                 OpenAPIServletConfig.class,
                 RestliServletConfig.class,
-                AuthServletConfig.class,
-                IcebergCatalogServletConfig.class)
+                AuthServletConfig.class)
             // GraphQL
             .requires(GraphQLController.class)
             .requiresTypeNamed("com.linkedin.datahub.graphql.GraphQLEngine")
@@ -95,8 +91,7 @@ public class GmsBootTest {
             // Auth
             .requires(AuthServiceController.class, AuthorizerChain.class)
             .requiresBeans("authExtractionFilter", "authFilter", "dataHubAuthorizer")
-            // Iceberg REST catalog
-            .requires(IcebergApiController.class, PublicIcebergApiController.class)
+            // Iceberg REST catalog: not shipped in NX1 GMS (see metadata-service/war/build.gradle)
             // Storage and search
             .requiresBean("entityService", EntityServiceImpl.class)
             .requires(SearchService.class)
@@ -119,7 +114,6 @@ public class GmsBootTest {
                     "POST /api/graphql",
                     "GET /openapi/v3/entity/dataset",
                     "GET /aspects?action=getCount",
-                    "GET /iceberg/v1/config",
                     "POST /auth/generateSessionTokenForUser"))
             .check(HttpRoutes.answers("GET /health", 200));
     if (messaging == Messaging.KAFKA) {

@@ -8,8 +8,6 @@ import { useShowHomePageRedesign } from '@app/homeV3/context/hooks/useShowHomePa
 import { useIsHomePage } from '@app/sharedV2/useIsHomePage';
 import analytics, { EventType } from '@src/app/analytics';
 
-import DatahubCoreLogo from '@images/datahub_core.svg?react';
-
 const Container = styled.div`
     display: flex;
     width: 100%;
@@ -49,9 +47,26 @@ const StyledLink = styled(Link)`
     gap: 8px;
 `;
 
+const Wordmark = styled.span`
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    color: ${(props) => props.theme.colors.text};
+
+    b {
+        font-weight: 700;
+    }
+`;
+
 type Props = {
     logotype?: React.ReactElement;
 };
+
+// NX1 product wordmark (brand name, not translated copy).
+const WORDMARK_PREFIX = 'Data';
+const WORDMARK_EMPHASIS = 'Catalog';
 
 export default function NavBarHeader({ logotype }: Props) {
     const { toggle, isCollapsed } = useNavBarContext();
@@ -69,7 +84,12 @@ export default function NavBarHeader({ logotype }: Props) {
         <Container>
             <StyledLink to="/" onClick={handleLogoClick} data-testid="nav-bar-home-logo">
                 <Logotype data-testid="datahub-logo-svg">{logotype}</Logotype>
-                {!isCollapsed && <DatahubCoreLogo />}
+                {!isCollapsed && (
+                    <Wordmark>
+                        {WORDMARK_PREFIX}
+                        <b>{WORDMARK_EMPHASIS}</b>
+                    </Wordmark>
+                )}
             </StyledLink>
             {!isCollapsed && <NavBarToggler />}
         </Container>
