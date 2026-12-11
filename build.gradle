@@ -96,7 +96,8 @@ buildscript {
   // CVE-2017-3162 (DataNode servlet, Hadoop before 2.7.0) is fixed by any 3.x client; pin thirdparty jar so scanners do not flag Hadoop 2.x-era metadata on 1.3.0.
   ext.hadoopShadedProtobuf_3_25_Version = '1.5.0'
   // CVE-2024-23454 (RunJar temp dir permissions) is fixed in hadoop-common 3.4.0+; pin thirdparty jar beyond Hadoop’s transitive 1.3.0 for scanner hygiene.
-  ext.hadoopShadedGuavaVersion = '1.5.0'
+  // NX1: 1.6.0 bundles guava 33.7.2 (1.5.0: 33.4.8, CVE-2026-102554).
+  ext.hadoopShadedGuavaVersion = '1.6.0'
   // kafka-clients + broker images: CP 8.2 / Kafka 4.2 (share groups production-ready).
   // Confluent Avro SerDe / schema-registry-client stay on 8.1 — 8.2+ needs Avro 1.12
   // (NameValidator), which breaks LinkedIn avro-util / Pegasus (Avro 1.4–1.11 only).
@@ -236,7 +237,8 @@ ext.jacksonVersion = '2.21.7'
 // fixed in 2.21.4+; https://github.com/apache/parquet-java/pull/3594).
 // 1.18.1 disables file-controlled KMS URLs by default (CVE-2026-73334).
 // App-classpath jackson-databind remains ext.jacksonVersion (2.21.7); that pin does not replace the shade.
-ext.parquetVersion = '1.18.1'
+// NX1: 1.18.2 bundles jackson 2.22.4 (1.18.1: 2.22.2, CVE-2026-89407/89425/91776/91777).
+ext.parquetVersion = '1.18.2'
 // Latest JJWT on the 0.13 line (Java 7 compatible; 0.14+ not released). Deprecated
 // SigningKeyResolver still exists, which we need for issuer-based JWKS lookup.
 ext.jjwtVersion = '0.13.0'
@@ -314,7 +316,9 @@ project.ext.externalDependency = [
     // ~100 call sites compile against these types; do not rely on the RHLC jar pulling it in.
     'opensearchServer': 'org.opensearch:opensearch:' + elasticsearchVersion,
     'findbugsAnnotations': 'com.google.code.findbugs:annotations:3.0.1',
-    'graphqlJava': 'com.graphql-java:graphql-java:22.3',
+    // NX1: graphql-java 22.4 rebuilt from source with shaded guava 33.8.0-jre (22.3 shades 32.1.2-jre,
+    // CVE-2026-102554); see nexuscognitive/nx1-datahub graphql-java/ and the GitHub Packages repo in settings.gradle.
+    'graphqlJava': 'com.graphql-java:graphql-java:22.4-nx1-1',
     'graphqlJavaScalars': 'com.graphql-java:graphql-java-extended-scalars:22.0',
     'graphqlJavaOtel': 'io.opentelemetry.instrumentation:opentelemetry-graphql-java-20.0:2.28.0-alpha',
     'gson': 'com.google.code.gson:gson:2.12.0',
@@ -802,6 +806,10 @@ configure(subprojects.findAll {! it.name.startsWith('spark-lineage')}) {
     resolutionStrategy.force 'org.apache.thrift:libthrift:0.24.0' // CVE-2026-48586 (TZlibTransport zip-bomb DoS); transitive via jena-arq
     // eachDependency: upgrade vulnerable versions only (do not downgrade newer safe versions)
     resolutionStrategy.eachDependency { details ->
+      if (details.requested.group == 'com.graphql-java' && details.requested.name == 'graphql-java') {
+        details.useTarget(rootProject.ext.externalDependency.graphqlJava)
+        details.because("NX1 graphql-java source rebuild (shaded guava 33.8.0-jre, CVE-2026-102554)")
+      }
       if (details.requested.group == 'com.hazelcast' && details.requested.name in ['hazelcast', 'hazelcast-spring']) {
         details.useVersion(rootProject.ext.hazelcastVersion)
         details.because("NX1 Hazelcast source rebuild ${rootProject.ext.hazelcastVersion} (patched shaded jackson/org.json)")
