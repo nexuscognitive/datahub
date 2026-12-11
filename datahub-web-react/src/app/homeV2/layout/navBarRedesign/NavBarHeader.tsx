@@ -64,6 +64,10 @@ type Props = {
     logotype?: React.ReactElement;
 };
 
+// NX1 product wordmark (brand name, not translated copy).
+const WORDMARK_PREFIX = 'Data';
+const WORDMARK_EMPHASIS = 'Catalog';
+
 export default function NavBarHeader({ logotype }: Props) {
     const { toggle, isCollapsed } = useNavBarContext();
     const showHomepageRedesign = useShowHomePageRedesign();
@@ -82,7 +86,8 @@ export default function NavBarHeader({ logotype }: Props) {
                 <Logotype data-testid="datahub-logo-svg">{logotype}</Logotype>
                 {!isCollapsed && (
                     <Wordmark>
-                        Data<b>Catalog</b>
+                        {WORDMARK_PREFIX}
+                        <b>{WORDMARK_EMPHASIS}</b>
                     </Wordmark>
                 )}
             </StyledLink>

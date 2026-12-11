@@ -142,7 +142,7 @@ public class DataHubRestCatalog extends BaseMetastoreViewCatalog implements Supp
                 PoliciesConfig.DATA_READ_ONLY_PRIVILEGE,
                 Set.of(parentDir(metadataFileLocation)));
     InputFile metadataFile = io.newInputFile(metadataFileLocation);
-    TableMetadata metadata = TableMetadataParser.read(io, metadataFile);
+    TableMetadata metadata = TableMetadataParser.read(metadataFile);
 
     TableOperations ops = newTableOps(identifier);
     ops.commit(null, metadata);
