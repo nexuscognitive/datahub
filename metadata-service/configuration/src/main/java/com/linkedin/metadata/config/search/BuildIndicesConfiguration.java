@@ -334,6 +334,15 @@ public class BuildIndicesConfiguration {
   /** Aspect rows per SQL page and write batch during that fill; zero means the loader default. */
   private int backfillBatchSize;
 
+  /**
+   * NX1: during that fill, delete an aspect row whose stored value cannot be deserialized (logged
+   * with its raw value) and continue, instead of failing the fill.
+   */
+  private boolean backfillDeleteUnreadableAspects;
+
+  /** NX1: most rows backfillDeleteUnreadableAspects may delete in one run; zero or less: no cap. */
+  private int backfillMaxUnreadableAspectDeletes;
+
   /** Default max accumulated metadata-column chars between catch-up flushes (128 MiB). */
   public static final long DEFAULT_CATCH_UP_FLUSH_BYTES_THRESHOLD = 128L * 1024 * 1024;
 

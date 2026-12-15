@@ -3,6 +3,7 @@ package com.linkedin.datahub.upgrade.loadindices;
 import static com.linkedin.metadata.utils.UnknownDataHandlings.handling;
 
 import com.datahub.util.RecordUtils;
+import com.datahub.util.exception.ModelConversionException;
 import com.linkedin.common.AuditStamp;
 import com.linkedin.common.urn.Urn;
 import com.linkedin.common.urn.UrnUtils;
@@ -133,7 +134,11 @@ public class AspectIndexLoader {
       final int limit = args.limit;
 
       final long totalRecords;
-      if (limit == Integer.MAX_VALUE) {
+      if (limit == Integer.MAX_VALUE && !args.countForEta) {
+        // NX1: the count only feeds the progress estimate and costs a full scan on stores that
+        // cannot range-scan the urn prefix, so callers that do not need an ETA skip it.
+        totalRecords = 0;
+      } else if (limit == Integer.MAX_VALUE) {
         reportFunction.apply("No limit specified - counting total aspects for ETA calculation...");
         long countStartTime = System.currentTimeMillis();
 
@@ -218,6 +223,10 @@ public class AspectIndexLoader {
             }
             mclBatch.add(convertToMetadataChangeLog(opContext, aspect, args, completeEntity));
           } catch (Exception e) {
+            if (args.deleteUnreadableAspects && isUnreadable(e)) {
+              deleteUnreadableAspect(opContext, aspect, e, args, reportFunction, result);
+              continue;
+            }
             if (args.skipConversionErrors) {
               // Escape hatch (default off): keep the run going past a single corrupt aspect.
               // Counted and reported so the operator sees the skip; the aspect is absent from the
@@ -327,6 +336,13 @@ public class AspectIndexLoader {
                   + " documents are missing from the rebuilt index until re-ingested or repaired.",
               result.conversionErrorsSkipped));
     }
+    if (result.unreadableAspectsDeleted > 0) {
+      reportFunction.apply(
+          String.format(
+              "WARNING: deleted %d unreadable aspect row(s) from primary storage; each is logged"
+                  + " with its raw value",
+              result.unreadableAspectsDeleted));
+    }
     if (result.unknownToRegistrySkipped > 0) {
       reportFunction.apply(
           String.format(
@@ -406,6 +422,62 @@ public class AspectIndexLoader {
         throw secondFailure;
       }
     }
+  }
+
+  /** Stored value that does not deserialize (malformed JSON or not the aspect's schema). */
+  static boolean isUnreadable(@Nonnull Throwable e) {
+    for (Throwable t = e; t != null; t = t.getCause()) {
+      if (t instanceof ModelConversionException) {
+        return true;
+      }
+      if (t.getCause() == t) {
+        break;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * NX1: removes a row whose stored value cannot be read, so one corrupt row does not stop the
+   * fill. The row is logged in full first (it is the only remaining copy) and counted; past the
+   * configured cap the run fails instead, since many unreadable rows point at a systemic problem
+   * rather than isolated corruption.
+   */
+  private void deleteUnreadableAspect(
+      OperationContext opContext,
+      EbeanAspectV2 row,
+      Exception cause,
+      LoadIndicesArgs args,
+      Function<String, Void> reportFunction,
+      LoadIndicesResult result) {
+    final String urn = row.getKey().getUrn();
+    final String aspectName = row.getKey().getAspect();
+    final long version = row.getKey().getVersion();
+    if (args.maxUnreadableAspectDeletes > 0
+        && result.unreadableAspectsDeleted >= args.maxUnreadableAspectDeletes) {
+      throw new IllegalStateException(
+          String.format(
+              "More than %d unreadable aspect rows; refusing to delete urn=%s, aspect=%s,"
+                  + " version=%d",
+              args.maxUnreadableAspectDeletes, urn, aspectName, version),
+          cause);
+    }
+    log.warn(
+        "Deleting unreadable aspect urn={}, aspect={}, version={}, createdOn={}, createdBy={},"
+            + " error={}, metadata={}, systemMetadata={}",
+        urn,
+        aspectName,
+        version,
+        row.getCreatedOn(),
+        row.getCreatedBy(),
+        cause.getMessage(),
+        row.getMetadata(),
+        row.getSystemMetadata());
+    aspectDao.deleteAspect(opContext, UrnUtils.getUrn(urn), aspectName, version);
+    result.unreadableAspectsDeleted++;
+    reportFunction.apply(
+        String.format(
+            "Deleted unreadable aspect urn=%s, aspect=%s, version=%d", urn, aspectName, version));
   }
 
   private MetadataChangeLog convertToMetadataChangeLog(

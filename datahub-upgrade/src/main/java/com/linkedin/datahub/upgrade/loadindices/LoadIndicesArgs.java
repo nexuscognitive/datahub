@@ -24,6 +24,18 @@ public class LoadIndicesArgs {
   public boolean skipConversionErrors = false;
 
   /**
+   * NX1: delete a row whose stored value does not deserialize, then continue. Takes precedence
+   * over skipConversionErrors for such rows; any other conversion error is handled as before.
+   */
+  public boolean deleteUnreadableAspects = false;
+
+  /** NX1: cap on deleteUnreadableAspects per run; the run fails past it. Zero or less: no cap. */
+  public int maxUnreadableAspectDeletes = 0;
+
+  /** NX1: count the selected rows first for the progress estimate (a full scan on some stores). */
+  public boolean countForEta = true;
+
+  /**
    * Index the V3 strategy writes into instead of the search group's alias. Set by the fill when it
    * rebuilds into a next physical index that the alias does not point at yet.
    */
@@ -52,6 +64,9 @@ public class LoadIndicesArgs {
     cloned.lastUrn = this.lastUrn;
     cloned.v3BackfillMode = this.v3BackfillMode;
     cloned.skipConversionErrors = this.skipConversionErrors;
+    cloned.deleteUnreadableAspects = this.deleteUnreadableAspects;
+    cloned.maxUnreadableAspectDeletes = this.maxUnreadableAspectDeletes;
+    cloned.countForEta = this.countForEta;
     cloned.v3TargetIndex = this.v3TargetIndex;
     cloned.deadlineEpochMs = this.deadlineEpochMs;
     cloned.txIsolation = this.txIsolation;

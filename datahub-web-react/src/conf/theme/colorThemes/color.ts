@@ -136,6 +136,27 @@ export default {
     violet1000: '#32267D',
     violet1100: '#251C5E',
     violet1200: '#1D1649',
+    // NX1 brand blue ramp (brand = nxblue600 #295BF6, from the Nexus One logo).
+    // Mirrors the violet level scheme so it can stand in for the brand color.
+    nxblue0: '#EEF3FF',
+    nxblue100: '#DBE6FE',
+    nxblue200: '#B8CEFC',
+    nxblue300: '#8FB0FA',
+    nxblue400: '#6693F8',
+    nxblue500: '#4A7CF7',
+    nxblue600: '#295BF6',
+    nxblue700: '#1E4AD4',
+    nxblue800: '#1A3FB0',
+    nxblue900: '#15348C',
+    nxblue1000: '#102A70',
+    nxblue1100: '#0B1F52',
+    nxblue1200: '#08183F',
+    // NX1 warm cream neutrals for the light theme (portal light palette).
+    cream0: '#FBFAF8', // warm off-white canvas
+    cream100: '#F3EFE8', // light cream surface
+    cream200: '#EFEAE3', // cream (nav / muted / secondary)
+    cream300: '#E8E2D9', // cream hover
+    cream400: '#E4DED5', // cream border
     blue100: '#EFF8FC',
     blue200: '#E6F5FB',
     blue300: '#CCEBF6',

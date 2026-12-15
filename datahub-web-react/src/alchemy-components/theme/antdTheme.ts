@@ -11,8 +11,8 @@ const INPUT_BORDER_COLOR = '#d9d9d9';
  */
 export const antdTheme: ThemeConfig = {
     token: {
-        colorPrimary: '#533FD1',
-        colorLink: '#533FD1',
+        colorPrimary: '#295BF6', // NX1 brand (was #533FD1)
+        colorLink: '#295BF6', // NX1 brand (was #533FD1)
         colorText: 'rgba(0, 0, 0, 0.85)',
         colorTextHeading: 'rgba(0, 0, 0, 0.85)',
         colorTextSecondary: 'rgba(0, 0, 0, 0.45)',
@@ -21,7 +21,7 @@ export const antdTheme: ThemeConfig = {
         colorSplit: 'rgba(0, 0, 0, 0.06)',
         colorFillAlter: '#fafafa',
         colorBgLayout: '#ffffff',
-        colorHighlight: '#ece9f8',
+        colorHighlight: '#EEF3FF', // NX1 nxblue0 (was #ece9f8)
 
         // antd 4 left font-family to inheritance; antd 5 sets it on every component root, which would
         // override the V2 layout's Mulish. The body font stack is set in global-overrides.less.

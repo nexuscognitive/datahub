@@ -4,6 +4,7 @@ import { FileText } from '@phosphor-icons/react/dist/csr/FileText';
 import { Gear } from '@phosphor-icons/react/dist/csr/Gear';
 import { Globe } from '@phosphor-icons/react/dist/csr/Globe';
 import { HardDrives } from '@phosphor-icons/react/dist/csr/HardDrives';
+import { Palette } from '@phosphor-icons/react/dist/csr/Palette';
 import { Plugs } from '@phosphor-icons/react/dist/csr/Plugs';
 import { Question } from '@phosphor-icons/react/dist/csr/Question';
 import { Sigma } from '@phosphor-icons/react/dist/csr/Sigma';
@@ -34,6 +35,7 @@ import {
     NavBarMenuItems,
 } from '@app/homeV2/layout/navBarRedesign/types';
 import useSelectedKey from '@app/homeV2/layout/navBarRedesign/useSelectedKey';
+import { useThemeToggle } from '@app/homeV2/layout/navBarRedesign/useThemeToggle';
 import { useShowHomePageRedesign } from '@app/homeV3/context/hooks/useShowHomePageRedesign';
 import { useMFEConfigFromBackend } from '@app/mfeframework/mfeConfigLoader';
 import { getMfeMenuDropdownItems, getMfeMenuItems } from '@app/mfeframework/mfeNavBarMenuUtils';
@@ -158,6 +160,19 @@ export const NavSidebar = () => {
     const { showOnboardingTour } = useHandleOnboardingTour();
     const { config } = useAppConfig();
     const logout = useGetLogoutHandler();
+    const { currentThemeId, setTheme, options: themeOptions } = useThemeToggle();
+
+    const themeMenuItems: NavBarMenuDropdownItemElement[] = themeOptions.map((option) => {
+        const isActive = currentThemeId === option.id;
+        return {
+            type: NavBarMenuItemTypes.DropdownElement,
+            title: option.label,
+            description: isActive ? t('navLinks.account.themeSelected') : undefined,
+            key: `theme-${option.id}`,
+            disabled: isActive,
+            onClick: () => setTheme(option.id),
+        };
+    });
 
     const showAnalytics = (config?.analyticsConfig?.enabled && me && me?.platformPrivileges?.viewAnalytics) || false;
     const showStructuredProperties =
@@ -466,6 +481,14 @@ export const NavSidebar = () => {
                                 disabled: true,
                             },
                         ],
+                    },
+                    {
+                        type: NavBarMenuItemTypes.Dropdown,
+                        title: t('navLinks.account.theme'),
+                        icon: <Palette />,
+                        selectedIcon: <Palette weight="fill" />,
+                        key: 'theme',
+                        items: themeMenuItems,
                     },
                     {
                         type: NavBarMenuItemTypes.Item,

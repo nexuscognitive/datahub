@@ -14,6 +14,13 @@ export function useCustomThemeId(): string | null {
         return import.meta.env.REACT_APP_THEME;
     }
 
+    // A theme the user explicitly picked via the in-app switcher takes precedence
+    // over the server-configured default, and persists across reloads.
+    const userThemeId = loadUserThemeId();
+    if (userThemeId && themes[userThemeId]) {
+        return userThemeId;
+    }
+
     if (!loaded) {
         return loadThemeIdFromLocalStorage();
     }
@@ -85,6 +92,7 @@ function setThemeIdLocalStorage(customThemeId: string | null) {
 }
 
 const CUSTOM_THEME_ID_KEY = 'customThemeId';
+const USER_THEME_ID_KEY = 'userThemeId';
 
 function loadThemeIdFromLocalStorage(): string | null {
     return localStorage.getItem(CUSTOM_THEME_ID_KEY);
@@ -108,4 +116,16 @@ function ensureThemeColors(theme: Partial<Theme> & Omit<Theme, 'colors'>): Theme
         ...theme,
         colors: theme.colors ?? light,
     } as Theme;
+}
+
+export function loadUserThemeId(): string | null {
+    return localStorage.getItem(USER_THEME_ID_KEY);
+}
+
+// Persist the user's explicit theme choice. Also mirror it into the pre-load
+// cache key so the correct theme is applied before app config resolves,
+// avoiding a flash of the default theme on reload.
+export function saveUserThemeId(themeId: string) {
+    localStorage.setItem(USER_THEME_ID_KEY, themeId);
+    saveToLocalStorage(themeId);
 }

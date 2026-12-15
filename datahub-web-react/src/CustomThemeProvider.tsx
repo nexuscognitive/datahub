@@ -5,6 +5,7 @@ import { AntdThemeProvider } from '@components/theme/AntdThemeProvider';
 
 import GlobalThemeStyles from '@app/theme/GlobalThemeStyles';
 import { useCustomThemeId } from '@app/useSetAppTheme';
+import GlobalAntdOverrides from '@conf/theme/GlobalAntdOverrides';
 import themes from '@conf/theme/themes';
 import { Theme } from '@conf/theme/types';
 import { CustomThemeContext } from '@src/customThemeContext';
@@ -32,6 +33,7 @@ const CustomThemeProvider = ({ children, isDarkMode = false, injectGlobalStyles 
             <ThemeProvider theme={theme}>
                 <AntdThemeProvider>
                     {injectGlobalStyles && <GlobalThemeStyles />}
+                    <GlobalAntdOverrides />
                     {children}
                 </AntdThemeProvider>
             </ThemeProvider>

@@ -25,8 +25,8 @@ dependencies {
   implementation project(':metadata-service:openapi-entity-servlet')
   implementation project(':metadata-service:openapi-analytics-servlet')
   implementation project(':metadata-service:schema-registry-servlet')
-  implementation project(':metadata-service:iceberg-catalog')
-  implementation 'org.apache.iceberg:iceberg-core:1.6.1'
+  // NX1: the Iceberg REST catalog (:metadata-service:iceberg-catalog) is not shipped in GMS. NX1 does not use it, and
+  // its Iceberg jars bundle guava (iceberg-bundled-guava 1.7.1: 33.3.1; even 1.12.0: 33.7.1) with CVE-2026-102554.
   runtimeOnly project(':metadata-jobs:mce-consumer')
   runtimeOnly project(':metadata-jobs:mae-consumer')
   runtimeOnly project(':metadata-jobs:pe-consumer')
