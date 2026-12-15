@@ -15,6 +15,8 @@ public class LoadIndicesResult {
   // Aspects skipped by the skipConversionErrors escape hatch (0 unless the hatch is enabled).
   public long conversionErrorsSkipped = 0;
   public long unknownToRegistrySkipped = 0;
+  // NX1: unreadable rows deleted by deleteUnreadableAspects.
+  public long unreadableAspectsDeleted = 0;
 
   @Override
   public String toString() {

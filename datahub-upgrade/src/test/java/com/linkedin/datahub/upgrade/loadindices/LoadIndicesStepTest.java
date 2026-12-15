@@ -499,6 +499,141 @@ public class LoadIndicesStepTest {
     assertEquals(result.conversionErrorsSkipped, 1L);
   }
 
+  private static final String UNREADABLE_URN =
+      "urn:li:dataset:(urn:li:dataPlatform:hdfs,SampleUnreadable,PROD)";
+
+  private void insertUnreadableContainerRow() {
+    EbeanAspectV2 row = new EbeanAspectV2();
+    row.setUrn(UNREADABLE_URN);
+    row.setAspect("container");
+    row.setVersion(0);
+    // Truncated mid-string, as found in a deployed store: not JSON at all.
+    row.setMetadata("{\"container\":\"urn:li:container:abc.}");
+    row.setCreatedOn(Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MILLIS)));
+    row.setCreatedBy("testUser");
+    database.save(row);
+  }
+
+  private int unreadableRowCount() {
+    return database.find(EbeanAspectV2.class).where().eq("urn", UNREADABLE_URN).findCount();
+  }
+
+  @Test
+  public void testDeleteUnreadableAspectsDeletesRowAndContinues() throws Exception {
+    insertUnreadableContainerRow();
+    doNothing().when(mockUpdateIndicesService).handleChangeEvents(any(), any());
+
+    LoadIndicesArgs args = new LoadIndicesArgs();
+    args.batchSize = 100;
+    args.limit = 100;
+    args.aspectNames = java.util.List.of("container", "ownership");
+    args.deleteUnreadableAspects = true;
+    args.maxUnreadableAspectDeletes = 10;
+
+    LoadIndicesResult result =
+        loader.load(
+            mockOperationContext,
+            args,
+            msg -> null,
+            null,
+            mockUpdateIndicesService::handleChangeEvents);
+
+    assertEquals(result.unreadableAspectsDeleted, 1L);
+    assertEquals(unreadableRowCount(), 0);
+    assertTrue(result.rowsProcessed > 1, "the readable rows are still processed");
+  }
+
+  @Test
+  public void testUnreadableAspectFailsWithoutDelete() throws Exception {
+    insertUnreadableContainerRow();
+    LoadIndicesArgs args = new LoadIndicesArgs();
+    args.batchSize = 100;
+    args.limit = 100;
+    args.aspectNames = java.util.List.of("container");
+    try {
+      loader.load(
+          mockOperationContext,
+          args,
+          msg -> null,
+          null,
+          mockUpdateIndicesService::handleChangeEvents);
+      fail("Expected the unreadable row to fail the run with deleteUnreadableAspects off");
+    } catch (RuntimeException expected) {
+    }
+    assertEquals(unreadableRowCount(), 1);
+  }
+
+  @Test
+  public void testDeleteUnreadableAspectsStopsAtCap() throws Exception {
+    insertUnreadableContainerRow();
+    final String second = "urn:li:dataset:(urn:li:dataPlatform:hdfs,SampleUnreadable2,PROD)";
+    EbeanAspectV2 row = new EbeanAspectV2();
+    row.setUrn(second);
+    row.setAspect("container");
+    row.setVersion(0);
+    row.setMetadata("{\"container\":");
+    row.setCreatedOn(Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MILLIS)));
+    row.setCreatedBy("testUser");
+    database.save(row);
+
+    LoadIndicesArgs args = new LoadIndicesArgs();
+    args.batchSize = 100;
+    args.limit = 100;
+    args.aspectNames = java.util.List.of("container");
+    args.deleteUnreadableAspects = true;
+    args.maxUnreadableAspectDeletes = 1;
+    args.countForEta = false;
+    try {
+      loader.load(
+          mockOperationContext,
+          args,
+          msg -> null,
+          null,
+          mockUpdateIndicesService::handleChangeEvents);
+      fail("Expected the second unreadable row to exceed the cap");
+    } catch (RuntimeException expected) {
+    }
+    final int left =
+        unreadableRowCount()
+            + database.find(EbeanAspectV2.class).where().eq("urn", second).findCount();
+    assertEquals(left, 1, "exactly one row deleted before the cap stopped the run");
+  }
+
+  @Test
+  public void testDeleteUnreadableAspectsLeavesOtherConversionErrorsFailing() throws Exception {
+    // A conversion failure that is not an unreadable value (here: the aspect class cannot be
+    // resolved) must not delete the row.
+    stubUnconvertibleAspect("status");
+    insertTestRow(
+        "urn:li:dataset:(urn:li:dataPlatform:hdfs,SampleBadAspect,PROD)",
+        "status",
+        0,
+        Instant.now(),
+        "testUser");
+    LoadIndicesArgs args = new LoadIndicesArgs();
+    args.batchSize = 100;
+    args.limit = 10;
+    args.aspectNames = java.util.List.of("status");
+    args.deleteUnreadableAspects = true;
+    try {
+      loader.load(
+          mockOperationContext,
+          args,
+          msg -> null,
+          null,
+          mockUpdateIndicesService::handleChangeEvents);
+      fail("Expected a non-deserialization conversion error to fail the run");
+    } catch (RuntimeException expected) {
+    }
+    assertEquals(
+        database
+            .find(EbeanAspectV2.class)
+            .where()
+            .eq("urn", "urn:li:dataset:(urn:li:dataPlatform:hdfs,SampleBadAspect,PROD)")
+            .findCount(),
+        1);
+  }
+
   @Test
   public void testProcessAllDataDirectlyFailsHardOnConversionErrorByDefault() throws Exception {
     stubUnconvertibleAspect("status");

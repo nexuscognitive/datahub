@@ -516,6 +516,11 @@ public class BackfillEntityIndicesStep implements UpgradeStep {
     args.v3TargetIndex = target;
     args.deadlineEpochMs = deadlineEpochMs;
     args.txIsolation = TxIsolation.READ_COMMITED;
+    // NX1: a row that cannot be read is deleted rather than stopping the fill, and the fill does
+    // not pay a full count per index for a progress estimate.
+    args.deleteUnreadableAspects = buildIndicesConfig.isBackfillDeleteUnreadableAspects();
+    args.maxUnreadableAspectDeletes = buildIndicesConfig.getBackfillMaxUnreadableAspectDeletes();
+    args.countForEta = false;
     return args;
   }
 
